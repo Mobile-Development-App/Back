@@ -1,0 +1,115 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: Get user role from custom claims
+    function getUserRole() {
+      return request.auth.token.role;
+    }
+
+    // Helper: Check if user belongs to store
+    function belongsToStore(storeId) {
+      return request.auth.token.storeId == storeId;
+    }
+
+    // Helper: Check minimum role
+    function hasMinRole(minRole) {
+      let roleHierarchy = {'EMPLOYEE': 1, 'MANAGER': 2, 'OWNER': 3};
+      return roleHierarchy[getUserRole()] >= roleHierarchy[minRole];
+    }
+
+    // Stores collection
+    match /stores/{storeId} {
+      allow read: if isAuthenticated() && belongsToStore(storeId);
+      allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('OWNER');
+
+      // Users subcollection
+      match /users/{userId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('OWNER');
+      }
+
+      // Products subcollection
+      match /products/{productId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow create: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        allow update: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        allow delete: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('MANAGER');
+
+        // Product variants
+        match /variants/{variantId} {
+          allow read: if isAuthenticated() && belongsToStore(storeId);
+          allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        }
+      }
+
+      // Batches subcollection
+      match /batches/{batchId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+      }
+
+      // Stock movements subcollection
+      match /stockMovements/{movementId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow create: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        allow update, delete: if false; // Movements are immutable
+      }
+
+      // Alerts subcollection
+      match /alerts/{alertId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow update: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        allow create: if false; // Only created by Cloud Functions
+        allow delete: if false;
+      }
+
+      // Sale records subcollection
+      match /saleRecords/{saleId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow create: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        allow update, delete: if false; // Sales are immutable
+      }
+
+      // Purchase lists subcollection
+      match /purchaseLists/{listId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+
+        match /items/{itemId} {
+          allow read: if isAuthenticated() && belongsToStore(storeId);
+          allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        }
+      }
+
+      // Reservations subcollection
+      match /reservations/{reservationId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+      }
+
+      // Cycle count sessions subcollection
+      match /cycleCountSessions/{sessionId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId);
+        allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+
+        match /items/{itemId} {
+          allow read: if isAuthenticated() && belongsToStore(storeId);
+          allow write: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('EMPLOYEE');
+        }
+      }
+
+      // Audit logs subcollection
+      match /auditLogs/{logId} {
+        allow read: if isAuthenticated() && belongsToStore(storeId) && hasMinRole('OWNER');
+        allow write: if false; // Only created by Cloud Functions
+      }
+    }
+  }
+}

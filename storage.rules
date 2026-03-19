@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Exports directory - readable by authenticated store members
+    match /exports/{storeId}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.token.storeId == storeId;
+      allow write: if false; // Only written by Cloud Functions
+    }
+
+    // Product images
+    match /images/{storeId}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.token.storeId == storeId;
+      allow write: if request.auth != null
+        && request.auth.token.storeId == storeId
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
