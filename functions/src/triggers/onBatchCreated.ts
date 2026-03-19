@@ -28,7 +28,9 @@ export const onBatchCreated = onDocumentCreated(
         data.productId,
         AlertType.PRICE_CHANGE,
         AlertPriority.INFO,
+        "Cambio de precio",
         `Cambio de costo en ${product.name}: $${product.costPrice} → $${data.purchaseCost}`,
+        product.name,
       );
     }
   },

@@ -29,13 +29,6 @@
       "collectionGroup": "saleRecords",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "createdAt", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "saleRecords",
-      "queryScope": "COLLECTION",
-      "fields": [
         { "fieldPath": "productId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]

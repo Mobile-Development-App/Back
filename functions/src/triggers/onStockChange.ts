@@ -25,7 +25,9 @@ export const onStockChange = onDocumentUpdated(
         productId,
         AlertType.OUT_OF_STOCK,
         AlertPriority.CRITICAL,
+        "Producto agotado",
         `${after.name} está agotado`,
+        after.name,
       );
     } else if (after.currentStock <= after.minStock && before.currentStock > before.minStock) {
       await createAlert(
@@ -33,7 +35,9 @@ export const onStockChange = onDocumentUpdated(
         productId,
         AlertType.LOW_STOCK,
         AlertPriority.WARNING,
+        "Stock bajo",
         `${after.name} tiene stock bajo: ${after.currentStock} unidades (mínimo: ${after.minStock})`,
+        after.name,
       );
     }
   },

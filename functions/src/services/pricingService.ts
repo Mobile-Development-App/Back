@@ -61,7 +61,9 @@ export async function checkMarginThreshold(
       productId,
       AlertType.MARGIN_WARNING,
       AlertPriority.WARNING,
+      "Margen bajo",
       `Cambio de costo en ${product.name}: nuevo margen ${newMargin.toFixed(1)}% (umbral: ${store.alertConfig.marginThreshold}%)`,
+      product.name,
     );
   }
 }

@@ -15,8 +15,8 @@ export const registerSchema = z.object({
   password: z.string().min(8),
   name: z.string().min(1).max(100),
   storeName: z.string().min(1).max(100),
-  storeAddress: z.string().min(1),
-  storePhone: z.string().min(7).max(20),
+  storeAddress: z.string().max(200).optional(),
+  storePhone: z.string().max(20).optional(),
 });
 
 // --- Products ---

@@ -27,8 +27,8 @@ authRouter.post("/register", async (req, res) => {
     await db.collection(collections.stores).doc(storeId).set({
       id: storeId,
       name: data.storeName,
-      address: data.storeAddress,
-      phone: data.storePhone,
+      address: data.storeAddress ?? "",
+      phone: data.storePhone ?? "",
       currency: "COP",
       language: "es",
       timezone: "America/Bogota",

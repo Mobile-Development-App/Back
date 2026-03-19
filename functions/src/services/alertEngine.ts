@@ -10,7 +10,9 @@ export async function createAlert(
   productId: string,
   type: AlertType,
   priority: AlertPriority,
+  title: string,
   message: string,
+  productName: string,
 ): Promise<void> {
   // Avoid duplicate active alerts for the same product+type
   const existing = await db.collection(collections.alerts(storeId))
@@ -29,7 +31,9 @@ export async function createAlert(
     productId,
     type,
     priority,
+    title,
     message,
+    productName,
     isRead: false,
     createdAt: Timestamp.now(),
     readAt: null,
@@ -51,7 +55,9 @@ export async function checkAndCreateAlerts(
       productId,
       AlertType.OUT_OF_STOCK,
       AlertPriority.CRITICAL,
+      "Producto agotado",
       `${product.name} está agotado`,
+      product.name,
     );
   } else if (product.currentStock <= product.minStock) {
     await createAlert(
@@ -59,7 +65,9 @@ export async function checkAndCreateAlerts(
       productId,
       AlertType.LOW_STOCK,
       AlertPriority.WARNING,
+      "Stock bajo",
       `${product.name} tiene stock bajo: ${product.currentStock} unidades (mínimo: ${product.minStock})`,
+      product.name,
     );
   }
 
@@ -73,7 +81,9 @@ export async function checkAndCreateAlerts(
         productId,
         AlertType.MARGIN_WARNING,
         AlertPriority.WARNING,
+        "Margen bajo",
         `${product.name} tiene un margen bajo: ${product.margin.toFixed(1)}% (umbral: ${store.alertConfig.marginThreshold}%)`,
+        product.name,
       );
     }
   }

@@ -34,6 +34,11 @@ const app = express();
 app.use(cors({ origin: true }));
 app.use(express.json());
 
+// Health check (before auth-protected routers)
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
 // Mount routers
 app.use("/auth", authRouter);
 app.use("/products", productsRouter);
@@ -49,11 +54,6 @@ app.use("/exports", exportsRouter);
 app.use("/audit", auditRouter);
 app.use("/telemetry", telemetryRouter);
 app.use("/pricing", pricingRouter);
-
-// Health check
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
 
 // Export the Express app as a Firebase Function
 export const api = onRequest({ region: "us-central1" }, app);

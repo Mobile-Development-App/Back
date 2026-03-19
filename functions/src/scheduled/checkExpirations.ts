@@ -37,13 +37,20 @@ export const checkExpirations = onSchedule(
         const now = new Date();
         const isExpired = expirationDate <= now;
 
+        // Fetch product name for alert
+        const productDoc = await db.collection(collections.products(storeDoc.id))
+          .doc(batch.productId).get();
+        const productName = productDoc.exists ? productDoc.data()!.name : batch.productId;
+
         if (isExpired) {
           await createAlert(
             storeDoc.id,
             batch.productId,
             AlertType.EXPIRED,
             AlertPriority.CRITICAL,
-            `Lote ${batchDoc.id} del producto ${batch.productId} ha expirado`,
+            "Lote expirado",
+            `Lote ${batchDoc.id} de ${productName} ha expirado`,
+            productName,
           );
         } else {
           await createAlert(
@@ -51,7 +58,9 @@ export const checkExpirations = onSchedule(
             batch.productId,
             AlertType.EXPIRING_SOON,
             AlertPriority.WARNING,
-            `Lote ${batchDoc.id} del producto ${batch.productId} expira el ${expirationDate.toISOString().split("T")[0]}`,
+            "Próximo a expirar",
+            `Lote ${batchDoc.id} de ${productName} expira el ${expirationDate.toISOString().split("T")[0]}`,
+            productName,
           );
         }
       }

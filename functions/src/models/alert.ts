@@ -7,7 +7,9 @@ export interface Alert {
   productId: string;
   type: AlertType;
   priority: AlertPriority;
+  title: string;
   message: string;
+  productName: string;
   isRead: boolean;
   createdAt: Timestamp;
   readAt: Timestamp | null;

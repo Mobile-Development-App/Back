@@ -46,7 +46,9 @@ export const detectDeadStock = onSchedule(
             product.id,
             AlertType.DEAD_STOCK,
             AlertPriority.INFO,
+            "Stock muerto",
             `${product.name} no ha tenido ventas en los últimos 30 días (stock: ${product.currentStock})`,
+            product.name,
           );
           deadStockCount++;
         }
