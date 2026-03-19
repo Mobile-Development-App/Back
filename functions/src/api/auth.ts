@@ -72,19 +72,44 @@ authRouter.post("/register", async (req, res) => {
 
 authRouter.post("/login", async (req, res) => {
   try {
-    const { uid, storeId } = req.body;
-    if (!uid || !storeId) {
-      throw new AppError(ErrorCode.VALIDATION_ERROR, "uid and storeId are required");
+    const { uid } = req.body;
+    if (!uid) {
+      throw new AppError(ErrorCode.VALIDATION_ERROR, "uid is required");
+    }
+
+    // Get storeId from custom claims (set during register)
+    const userRecord = await auth.getUser(uid);
+    const claims = userRecord.customClaims as { storeId?: string; role?: string } | undefined;
+
+    let storeId = claims?.storeId;
+
+    // Fallback: search across all stores if claims are missing
+    if (!storeId) {
+      const storesSnap = await db.collection(collections.stores).get();
+      for (const storeDoc of storesSnap.docs) {
+        const userDoc = await db
+          .collection(collections.storeUsers(storeDoc.id))
+          .doc(uid)
+          .get();
+        if (userDoc.exists) {
+          storeId = storeDoc.id;
+          break;
+        }
+      }
+    }
+
+    if (!storeId) {
+      throw new AppError(ErrorCode.NOT_FOUND, "No store found for this user");
     }
 
     const userDoc = await db.collection(collections.storeUsers(storeId)).doc(uid).get();
     if (!userDoc.exists) {
-      throw new AppError(ErrorCode.NOT_FOUND, "User not found in this store");
+      throw new AppError(ErrorCode.NOT_FOUND, "User not found");
     }
 
     const user = userDoc.data()!;
 
-    // Update custom claims with current role
+    // Refresh custom claims with current role + storeId
     await auth.setCustomUserClaims(uid, {
       storeId,
       role: user.role,
