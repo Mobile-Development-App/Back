@@ -29,6 +29,9 @@ export { checkExpirations } from "./scheduled/checkExpirations";
 export { detectDeadStock } from "./scheduled/detectDeadStock";
 export { expireReservations } from "./scheduled/expireReservations";
 
+// Seed function (call once to populate test data)
+export { seedData } from "./seed";
+
 // Create Express app
 const app = express();
 app.use(cors({ origin: true }));
