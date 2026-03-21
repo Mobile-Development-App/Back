@@ -57,3 +57,6 @@ app.use("/pricing", pricingRouter);
 
 // Export the Express app as a Firebase Function
 export const api = onRequest({ region: "us-central1" }, app);
+
+// Temporary migration function — remove after running once
+export { migrateSales } from "./migrateSales";
