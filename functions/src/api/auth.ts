@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from "uuid";
 import { auth, db, collections } from "../config/firebase";
 import { Role } from "../models/enums";
 import { DEFAULT_ALERT_CONFIG } from "../models/store";
-import { registerSchema } from "../utils/validators";
+import { registerSchema, oauthRegisterSchema } from "../utils/validators";
 import { handleError, AppError, ErrorCode } from "../utils/errors";
 
 export const authRouter = Router();
@@ -63,6 +63,121 @@ authRouter.post("/register", async (req, res) => {
       email: data.email,
       name: data.name,
       role: Role.OWNER,
+    });
+  } catch (error) {
+    const { status, body } = handleError(error);
+    res.status(status).json(body);
+  }
+});
+
+/**
+ * POST /auth/oauth-register
+ *
+ * Provisions a store + storeUser document for a user that was created in
+ * Firebase Auth via an OAuth provider (Google, Microsoft, Apple, etc.).
+ *
+ * Unlike /auth/register, this endpoint does NOT create the Firebase Auth user
+ * — the OAuth provider already did. We just create the backend data.
+ *
+ * Security: we verify the uid exists in Firebase Auth AND that the email from
+ * the body matches the one in Firebase Auth, so a malicious client can't
+ * provision a store for someone else's uid.
+ *
+ * Idempotent: if the user already has a store, returns the existing data
+ * instead of creating a duplicate.
+ */
+authRouter.post("/oauth-register", async (req, res) => {
+  try {
+    const data = oauthRegisterSchema.parse(req.body);
+
+    // 1. Verify the Firebase Auth user exists and email matches
+    let userRecord;
+    try {
+      userRecord = await auth.getUser(data.uid);
+    } catch {
+      throw new AppError(
+        ErrorCode.NOT_FOUND,
+        "Firebase Auth user does not exist. Sign in with the OAuth provider first.",
+      );
+    }
+
+    if (userRecord.email !== data.email) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        "Email mismatch: the email in the body does not match the Firebase Auth record.",
+      );
+    }
+
+    // 2. Idempotency: if a storeUser already exists for this uid, return it
+    const existingClaims = userRecord.customClaims as
+      | { storeId?: string; role?: string }
+      | undefined;
+
+    if (existingClaims?.storeId) {
+      const existingStoreDoc = await db
+        .collection(collections.storeUsers(existingClaims.storeId))
+        .doc(data.uid)
+        .get();
+
+      if (existingStoreDoc.exists) {
+        const existingUser = existingStoreDoc.data()!;
+        res.status(200).json({
+          uid: data.uid,
+          storeId: existingClaims.storeId,
+          email: existingUser.email,
+          name: existingUser.name,
+          role: existingUser.role,
+          alreadyRegistered: true,
+        });
+        return;
+      }
+    }
+
+    // 3. Create a new store + storeUser for this OAuth user
+    const now = Timestamp.now();
+    const storeId = uuidv4();
+    const storeName = data.storeName ?? `Tienda de ${data.name}`;
+
+    await db.collection(collections.stores).doc(storeId).set({
+      id: storeId,
+      name: storeName,
+      address: data.storeAddress ?? "",
+      phone: data.storePhone ?? "",
+      currency: "COP",
+      language: "es",
+      timezone: "America/Bogota",
+      darkMode: false,
+      predictiveRestockEnabled: true,
+      alertConfig: DEFAULT_ALERT_CONFIG,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await db.collection(collections.storeUsers(storeId)).doc(data.uid).set({
+      id: data.uid,
+      storeId,
+      email: data.email,
+      name: data.name,
+      role: Role.OWNER,
+      isActive: true,
+      provider: "oauth",
+      createdAt: now,
+      lastLogin: now,
+    });
+
+    // 4. Set custom claims so future /auth/login calls are fast
+    await auth.setCustomUserClaims(data.uid, {
+      storeId,
+      role: Role.OWNER,
+    });
+
+    res.status(201).json({
+      uid: data.uid,
+      storeId,
+      email: data.email,
+      name: data.name,
+      role: Role.OWNER,
+      alreadyRegistered: false,
     });
   } catch (error) {
     const { status, body } = handleError(error);

@@ -19,6 +19,18 @@ export const registerSchema = z.object({
   storePhone: z.string().max(20).optional(),
 });
 
+/// Schema for OAuth-based registration (Google, Microsoft, etc.).
+/// The user was already created in Firebase Auth via the OAuth provider.
+/// We only need to provision the store + storeUser document for them.
+export const oauthRegisterSchema = z.object({
+  uid: z.string().min(1),
+  email: z.string().email(),
+  name: z.string().min(1).max(100),
+  storeName: z.string().min(1).max(100).optional(),
+  storeAddress: z.string().max(200).optional(),
+  storePhone: z.string().max(20).optional(),
+});
+
 // --- Products ---
 export const createProductSchema = z.object({
   categoryId: z.string().min(1),
